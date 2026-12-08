@@ -1,6 +1,6 @@
 name: CI
 
-# trial copy of ci.yml: called by release.yml with release: true (T1c comment)
+# trial copy of ci.yml: called by release.yml with release: true (T1c comment) (item 2)
 
 on:
   pull_request:
