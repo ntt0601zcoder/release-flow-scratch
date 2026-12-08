@@ -1,6 +1,6 @@
 name: CI
 
-# trial copy of ci.yml: called by release.yml with release: true (T1c comment)
+# wfside: a workflow change that is not on main
 
 on:
   pull_request:
