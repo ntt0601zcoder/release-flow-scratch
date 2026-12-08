@@ -1,0 +1,48 @@
+name: Probe
+
+# trial: lets GITHUB_TOKEN (contents: write) try one release or tag call on a chosen target
+
+on:
+  workflow_dispatch:
+    inputs:
+      action:
+        type: choice
+        options: [create, create-asset, tagref, delete-tag, delete-release, upload, edit-promote, list]
+        default: create
+      tag:
+        type: string
+        default: ''
+      target:
+        type: string
+        default: ''
+
+permissions:
+  contents: read
+
+jobs:
+  probe:
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: write
+    steps:
+      - env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          ACTION: ${{ inputs.action }}
+          TAG: ${{ inputs.tag }}
+          TARGET: ${{ inputs.target }}
+        run: |
+          set -u
+          echo "probe action=$ACTION tag=$TAG target=$TARGET"
+          echo "probe-file $GITHUB_RUN_ID" > probe.txt
+          case "$ACTION" in
+            create) cmd='gh release create "$TAG" --target "$TARGET" --prerelease --latest=false --title "$TAG" --notes probe' ;;
+            create-asset) cmd='gh release create "$TAG" probe.txt --target "$TARGET" --prerelease --latest=false --title "$TAG" --notes probe' ;;
+            tagref) cmd='gh api "repos/$GH_REPO/git/refs" -f ref="refs/tags/$TAG" -f sha="$TARGET" --jq .ref' ;;
+            delete-tag) cmd='gh api -X DELETE "repos/$GH_REPO/git/refs/tags/$TAG"' ;;
+            delete-release) cmd='gh release delete "$TAG" --yes' ;;
+            upload) cmd='gh release upload "$TAG" probe.txt --clobber' ;;
+            edit-promote) cmd='gh release edit "$TAG" --prerelease=false --latest' ;;
+            list) cmd='gh api "repos/$GH_REPO/releases?per_page=100" --jq ".[] | \"\(.id) draft=\(.draft) pre=\(.prerelease) \(.tag_name)\""' ;;
+          esac
+          if out=$(eval "$cmd" 2>&1); then echo "$out"; echo "PROBE RESULT: ok"; else echo "$out"; echo "PROBE RESULT: refused $(printf '%s' "$out" | grep -o 'HTTP [0-9]*' | head -n1)"; exit 1; fi
