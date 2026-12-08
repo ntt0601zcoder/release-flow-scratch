@@ -1,0 +1,28 @@
+name: Release gate
+
+on:
+  pull_request:
+    branches: [release, release2]
+
+permissions:
+  contents: read
+
+jobs:
+  release-gate:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+      - env:
+          HEAD_REF: ${{ github.head_ref }}
+          HEAD_SHA: ${{ github.event.pull_request.head.sha }}
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
+        run: |
+          echo "sha=$GITHUB_SHA ref=$GITHUB_REF head_ref=$HEAD_REF head_sha=$HEAD_SHA base_sha=$BASE_SHA"
+          echo "shallow=$(git rev-parse --is-shallow-repository)"
+          echo "origin/main=$(git rev-parse origin/main 2>&1 || true)"
+          echo "tags: $(git tag -l | tr '\n' ' ')"
+          echo "parents: $(git rev-list --parents -n 1 HEAD)"
+          [ "$HEAD_REF" = main ] || { echo "::error::the pull request's source is not main"; exit 1; }

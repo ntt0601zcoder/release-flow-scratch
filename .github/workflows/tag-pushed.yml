@@ -1,0 +1,15 @@
+name: Tag pushed
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+jobs:
+  show:
+    runs-on: ubuntu-24.04
+    steps:
+      - run: |
+          echo "tag workflow ran, ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR"

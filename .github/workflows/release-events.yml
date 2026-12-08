@@ -1,0 +1,19 @@
+name: Release events
+
+on:
+  release:
+    types: [published, unpublished, created, edited, deleted, prereleased, released]
+
+permissions:
+  contents: read
+
+jobs:
+  show:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          ACTION: ${{ github.event.action }}
+          TAG: ${{ github.event.release.tag_name }}
+          PRE: ${{ github.event.release.prerelease }}
+          DRAFT: ${{ github.event.release.draft }}
+        run: echo "action=$ACTION tag=$TAG prerelease=$PRE draft=$DRAFT ref=$GITHUB_REF sha=$GITHUB_SHA actor=$GITHUB_ACTOR"

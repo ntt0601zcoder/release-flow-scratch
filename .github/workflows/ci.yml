@@ -1,0 +1,41 @@
+name: CI
+
+# trial copy of ci.yml: called by release.yml with release: true
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_call:
+    inputs:
+      release:
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  quick:
+    runs-on: ubuntu-24.04
+    steps:
+      - env:
+          WF: ${{ github.workflow }}
+          EV: ${{ github.event_name }}
+          REL: ${{ inputs.release }}
+        run: |
+          echo "github.workflow=$WF github.event_name=$EV inputs.release=[$REL] sha=$GITHUB_SHA ref=$GITHUB_REF"
+          echo "concurrency group would be: ci-$WF-$EV-$GITHUB_REF"
+          mkdir -p thing && echo "$GITHUB_SHA" > thing/sha.txt
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: thing
+          path: thing/
+  coverage:
+    if: ${{ !inputs.release }}
+    runs-on: ubuntu-24.04
+    steps:
+      - run: echo "coverage ran"
